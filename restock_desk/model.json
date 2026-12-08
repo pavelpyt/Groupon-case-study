@@ -1,0 +1,290 @@
+{
+  "*|A|active_schedule": {
+    "gp_alone": 76.99159474671669,
+    "gp_worked": 65.25115702479339,
+    "n_alone": 533,
+    "n_worked": 121
+  },
+  "*|A|alert_only": {
+    "gp_alone": 35.78722674212947,
+    "gp_worked": 45.985277636271015,
+    "n_alone": 2827,
+    "n_worked": 3926
+  },
+  "*|A|neither_observed": {
+    "gp_alone": 34.56037868162693,
+    "gp_worked": 38.95519176800748,
+    "n_alone": 713,
+    "n_worked": 1069
+  },
+  "*|B|active_schedule": {
+    "gp_alone": 24.935152671755723,
+    "gp_worked": 24.150469208211142,
+    "n_alone": 1310,
+    "n_worked": 341
+  },
+  "*|B|alert_only": {
+    "gp_alone": 20.953819727891158,
+    "gp_worked": 24.455315013404828,
+    "n_alone": 2940,
+    "n_worked": 2984
+  },
+  "*|B|neither_observed": {
+    "gp_alone": 19.843501400560225,
+    "gp_worked": 21.35352097130243,
+    "n_alone": 714,
+    "n_worked": 906
+  },
+  "*|C|active_schedule": {
+    "gp_alone": 14.669433224755702,
+    "gp_worked": 13.85683698296837,
+    "n_alone": 1535,
+    "n_worked": 411
+  },
+  "*|C|alert_only": {
+    "gp_alone": 13.490970235794356,
+    "gp_worked": 14.615062376887723,
+    "n_alone": 2587,
+    "n_worked": 1523
+  },
+  "*|C|neither_observed": {
+    "gp_alone": 11.088391167192428,
+    "gp_worked": 12.782712264150943,
+    "n_alone": 634,
+    "n_worked": 424
+  },
+  "*|D|active_schedule": {
+    "gp_alone": 7.937190517998244,
+    "gp_worked": 7.9331,
+    "n_alone": 1139,
+    "n_worked": 300
+  },
+  "*|D|alert_only": {
+    "gp_alone": 6.577971698113207,
+    "gp_worked": 7.561844380403459,
+    "n_alone": 2120,
+    "n_worked": 694
+  },
+  "*|D|neither_observed": {
+    "gp_alone": 4.922402044293015,
+    "gp_worked": 6.159948979591836,
+    "n_alone": 587,
+    "n_worked": 196
+  },
+  "Food & Drink|A|active_schedule": {
+    "gp_alone": 46.195634920634916,
+    "gp_worked": 45.42735294117647,
+    "n_alone": 126,
+    "n_worked": 34
+  },
+  "Food & Drink|A|alert_only": {
+    "gp_alone": 42.958517397882,
+    "gp_worked": 52.15177440633245,
+    "n_alone": 661,
+    "n_worked": 1516
+  },
+  "Food & Drink|A|neither_observed": {
+    "gp_alone": 42.34224358974359,
+    "gp_worked": 41.50378250591016,
+    "n_alone": 156,
+    "n_worked": 423
+  },
+  "Food & Drink|B|active_schedule": {
+    "gp_alone": 22.86789256198347,
+    "gp_worked": 23.60056338028169,
+    "n_alone": 484,
+    "n_worked": 142
+  },
+  "Food & Drink|B|alert_only": {
+    "gp_alone": 21.427597402597403,
+    "gp_worked": 23.413046944198406,
+    "n_alone": 1078,
+    "n_worked": 1129
+  },
+  "Food & Drink|B|neither_observed": {
+    "gp_alone": 18.03230769230769,
+    "gp_worked": 19.29538243626062,
+    "n_alone": 260,
+    "n_worked": 353
+  },
+  "Food & Drink|C|active_schedule": {
+    "gp_alone": 12.551218487394959,
+    "gp_worked": 11.599315068493151,
+    "n_alone": 476,
+    "n_worked": 146
+  },
+  "Food & Drink|C|alert_only": {
+    "gp_alone": 12.522474576271186,
+    "gp_worked": 14.74404676258993,
+    "n_alone": 885,
+    "n_worked": 556
+  },
+  "Food & Drink|C|neither_observed": {
+    "gp_alone": 11.478132780082987,
+    "gp_worked": 11.238662420382166,
+    "n_alone": 241,
+    "n_worked": 157
+  },
+  "Food & Drink|D|active_schedule": {
+    "gp_alone": 7.272898550724638,
+    "gp_worked": 7.2739,
+    "n_alone": 414,
+    "n_worked": 100
+  },
+  "Food & Drink|D|alert_only": {
+    "gp_alone": 6.026022871664549,
+    "gp_worked": 6.349893238434164,
+    "n_alone": 787,
+    "n_worked": 281
+  },
+  "Food & Drink|D|neither_observed": {
+    "gp_alone": 4.210772727272727,
+    "gp_worked": 5.541645569620253,
+    "n_alone": 220,
+    "n_worked": 79
+  },
+  "Health & Beauty|A|active_schedule": {
+    "gp_alone": 87.60690566037736,
+    "gp_worked": 71.73816666666667,
+    "n_alone": 265,
+    "n_worked": 60
+  },
+  "Health & Beauty|A|alert_only": {
+    "gp_alone": 31.708016620498615,
+    "gp_worked": 39.252518688901674,
+    "n_alone": 1805,
+    "n_worked": 1739
+  },
+  "Health & Beauty|A|neither_observed": {
+    "gp_alone": 29.098654244306417,
+    "gp_worked": 37.35954337899543,
+    "n_alone": 483,
+    "n_worked": 438
+  },
+  "Health & Beauty|B|active_schedule": {
+    "gp_alone": 26.395352112676054,
+    "gp_worked": 26.74722222222222,
+    "n_alone": 497,
+    "n_worked": 108
+  },
+  "Health & Beauty|B|alert_only": {
+    "gp_alone": 20.306397694524495,
+    "gp_worked": 24.33047220106626,
+    "n_alone": 1388,
+    "n_worked": 1313
+  },
+  "Health & Beauty|B|neither_observed": {
+    "gp_alone": 19.949525139664804,
+    "gp_worked": 23.02737532808399,
+    "n_alone": 358,
+    "n_worked": 381
+  },
+  "Health & Beauty|C|active_schedule": {
+    "gp_alone": 15.190926694329185,
+    "gp_worked": 13.375542857142856,
+    "n_alone": 723,
+    "n_worked": 175
+  },
+  "Health & Beauty|C|alert_only": {
+    "gp_alone": 13.592252614641994,
+    "gp_worked": 13.376017316017316,
+    "n_alone": 1243,
+    "n_worked": 693
+  },
+  "Health & Beauty|C|neither_observed": {
+    "gp_alone": 10.722676056338027,
+    "gp_worked": 13.11335164835165,
+    "n_alone": 284,
+    "n_worked": 182
+  },
+  "Health & Beauty|D|active_schedule": {
+    "gp_alone": 8.291567877629063,
+    "gp_worked": 8.229295774647888,
+    "n_alone": 523,
+    "n_worked": 142
+  },
+  "Health & Beauty|D|alert_only": {
+    "gp_alone": 7.008886554621848,
+    "gp_worked": 8.343535353535355,
+    "n_alone": 952,
+    "n_worked": 297
+  },
+  "Health & Beauty|D|neither_observed": {
+    "gp_alone": 5.649166666666666,
+    "gp_worked": 6.85961038961039,
+    "n_alone": 252,
+    "n_worked": 77
+  },
+  "Things to Do|A|active_schedule": {
+    "gp_alone": 84.50732394366197,
+    "gp_worked": 75.79888888888888,
+    "n_alone": 142,
+    "n_worked": 27
+  },
+  "Things to Do|A|alert_only": {
+    "gp_alone": 43.05246537396122,
+    "gp_worked": 49.50220566318927,
+    "n_alone": 361,
+    "n_worked": 671
+  },
+  "Things to Do|A|neither_observed": {
+    "gp_alone": 53.804189189189195,
+    "gp_worked": 37.13230769230769,
+    "n_alone": 74,
+    "n_worked": 208
+  },
+  "Things to Do|B|active_schedule": {
+    "gp_alone": 25.77051671732523,
+    "gp_worked": 21.926703296703295,
+    "n_alone": 329,
+    "n_worked": 91
+  },
+  "Things to Do|B|alert_only": {
+    "gp_alone": 21.772151898734176,
+    "gp_worked": 26.92881918819188,
+    "n_alone": 474,
+    "n_worked": 542
+  },
+  "Things to Do|B|neither_observed": {
+    "gp_alone": 24.3534375,
+    "gp_worked": 21.86970930232558,
+    "n_alone": 96,
+    "n_worked": 172
+  },
+  "Things to Do|C|active_schedule": {
+    "gp_alone": 16.548095238095236,
+    "gp_worked": 18.45488888888889,
+    "n_alone": 336,
+    "n_worked": 90
+  },
+  "Things to Do|C|alert_only": {
+    "gp_alone": 15.084052287581699,
+    "gp_worked": 17.48711678832117,
+    "n_alone": 459,
+    "n_worked": 274
+  },
+  "Things to Do|C|neither_observed": {
+    "gp_alone": 11.179541284403669,
+    "gp_worked": 14.926705882352941,
+    "n_alone": 109,
+    "n_worked": 85
+  },
+  "Things to Do|D|active_schedule": {
+    "gp_alone": 8.381138613861387,
+    "gp_worked": 8.344482758620689,
+    "n_alone": 202,
+    "n_worked": 58
+  },
+  "Things to Do|D|alert_only": {
+    "gp_alone": 6.641364829396326,
+    "gp_worked": 8.496293103448277,
+    "n_alone": 381,
+    "n_worked": 116
+  },
+  "Things to Do|D|neither_observed": {
+    "gp_alone": 4.691217391304348,
+    "gp_worked": 6.03425,
+    "n_alone": 115,
+    "n_worked": 40
+  }
+}

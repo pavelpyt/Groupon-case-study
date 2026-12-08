@@ -1,0 +1,590 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..9d2bfac
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,4 @@
++__pycache__/
++*.py[cod]
++.pytest_cache/
++.env
+diff --git a/README.md b/README.md
+index 7d0b875..6f9f3e8 100644
+--- a/README.md
++++ b/README.md
+@@ -32,18 +32,28 @@ Notes for anyone changing things:
+ - Value per task comes from the input file; routing does not compute it.
+ - The input file's column order matters to the importer, so add columns at the end.
+ 
+-## Sold-out suppression (not wired yet)
++## Sold-out suppression (review candidate)
+ 
+-Agreed in October so reps stop getting tasks that don't need them. Only the plumbing exists:
++Agreed in October so reps stop getting tasks that don't need them. This candidate wires the existing plumbing into the planner:
+ 
+ - `suppress_soldout_tasks` in `config/routing.json`. Default `false`. This is the one switch.
+ - `input/suppressions.csv`, read by `routing/suppressions.py` (`load_suppressions()`). A row needs a `deal_id`, or a `merchant_id` for the whole merchant.
+-- `plan.py` doesn't use either yet. With the switch off, output must stay exactly as it is today.
++- `plan.py` reads the list only when the effective switch is JSON `true`. With the switch off, it does not read the file and produces the original output.
+ 
+-Whoever picks it up: decide what goes in the file and why, wire it into `plan.py` behind the switch, add tests, and remember `env_overrides.json` wins over `routing.json`. Rolling back means switching it off, nothing else.
++The candidate deliberately changes only the new filtering path:
++
++- Existing do-not-contact rules, legacy exclusions, failed-attempt pauses, callback priority, ranking, priors and capacity are unchanged. Promised callbacks are not subject to the new filter.
++- Deal-only entries match that deal; merchant-only entries match the whole merchant; when both IDs are given, both must match. Prefer deal-specific entries to avoid suppressing unrelated offers.
++- The full file is validated before any row is used. It must have the documented header, at least one ID per row, a nonempty reason and source, and an ISO `added_on` date. Invalid or unreadable files log an error and retain original routing; a missing file or header-only file is a no-op. No partial suppression.
++- Relative suppression paths resolve against the service root. The effective environment override still takes precedence. Set the effective flag to `false` for rollback (check `env_overrides.json` first); the next run restores the legacy policy. This does not retroactively restore tasks already omitted in a previous run.
++- The CLI logs excluded eligible tasks with task, deal and merchant IDs to stderr. Operational logging/alerting must be confirmed by Ops before rollout.
++
++**Approval boundary:** this is a code review candidate, not an authorized rollout. The shipped list is empty, the flag is off and no sandbox calls are made. Audit metadata does not authenticate approval. Ops must approve the actual list, eligible reasons, time limits, holdout exclusions and activation in writing. The file format has no expiry field; the list must be reviewed/refreshed before each enabled run and the switch turned off if freshness cannot be established. The planner intentionally does not generate entries from LLM output, merchant marks, or financial recommendations.
++
++Run the test suite as above. The full original sample plan (today and carried) is captured in `tests/fixtures/original_plan.json` and checked by regression tests.
+ 
+ ## Ops
+ 
+ - Changes go to Wednesday change review, then Merchant Ops deploys. Config changes count as changes.
+ - Peak change freeze: nothing touches routing or its config until 7 January.
+-- Version: 2.15.0 (2.15.0 added the suppression switch and file, unused)
++- Baseline version: 2.15.0. This patch is a review candidate, not a released version.
+diff --git a/routing/plan.py b/routing/plan.py
+index d932c72..fe82bd9 100644
+--- a/routing/plan.py
++++ b/routing/plan.py
+@@ -1,9 +1,14 @@
+ """Build the morning task list for one rep."""
+ import csv
+ import json
++import logging
+ import sys
+ from pathlib import Path
+ 
++from routing.suppressions import load_suppressions
++
++LOG = logging.getLogger(__name__)
++
+ ROOT = Path(__file__).resolve().parent.parent
+ 
+ # Used when a key is missing from config/routing.json.
+@@ -49,6 +54,32 @@ def is_active(row, config):
+     return True
+ 
+ 
++def apply_suppressions(rows, config):
++    """Apply the approved list only when the effective switch is explicitly true."""
++    if config.get("suppress_soldout_tasks") is not True:
++        return rows
++    try:
++        path = ROOT / config.get("suppression_file", DEFAULTS["suppression_file"])
++        entries = load_suppressions(path)
++    except (OSError, ValueError, TypeError, csv.Error) as exc:
++        LOG.error("Sold-out suppression list rejected; using original routing: %s", exc)
++        return rows
++    if not entries:
++        return rows
++    keys = {(r["deal_id"], r["merchant_id"]) for r in entries}
++    kept = []
++    for row in rows:
++        deal, merchant = row["deal_id"], row["merchant_id"]
++        matched = bool(keys & {(deal, merchant), (deal, ""), ("", merchant)})
++        # Never break a promised callback through the new suppression path.
++        if matched and row["callback_promised"] == "0":
++            LOG.info("Sold-out suppressed: task=%s deal=%s merchant=%s",
++                     row["task_id"], deal, merchant)
++        else:
++            kept.append(row)
++    return kept
++
++
+ def build_plan(rows, priors=None, config=None):
+     """Return (today's list, carried over). Each item is a dict with task and rank details."""
+     priors = priors or load_priors()
+@@ -57,6 +88,7 @@ def build_plan(rows, priors=None, config=None):
+     promised = [r for r in active if r["callback_promised"] == "1"]
+     rest = [r for r in active
+             if r["callback_promised"] != "1" and int(r["failed_attempts"]) < config["max_failed_attempts"]]
++    rest = apply_suppressions(rest, config)
+     rest.sort(key=lambda r: expected_gp(r, priors), reverse=True)
+ 
+     today, carried, minutes = [], [], 0
+@@ -75,6 +107,7 @@ def build_plan(rows, priors=None, config=None):
+ 
+ 
+ if __name__ == "__main__":
++    logging.basicConfig(level=logging.INFO)
+     today, carried = build_plan(load_rows(sys.argv[1]))
+     for item in today:
+         print(item["task_id"], item["merchant_name"], item["reason"], item["expected_gp"])
+diff --git a/routing/suppressions.py b/routing/suppressions.py
+index 5fac932..903738b 100644
+--- a/routing/suppressions.py
++++ b/routing/suppressions.py
+@@ -1,9 +1,6 @@
+-"""Sold-out suppression list: deals or merchants whose sold-outs should not become rep tasks.
+-
+-Agreed shape (Ops, October): one row per deal or merchant, read at start of run, only
+-when `suppress_soldout_tasks` is on in config. plan.py does not use it yet.
+-"""
++"""Validate the entire Ops suppression list before applying any entry."""
+ import csv
++from datetime import date
+ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+@@ -11,22 +8,30 @@ COLUMNS = ["deal_id", "merchant_id", "reason", "source", "added_on"]
+ 
+ 
+ def load_suppressions(path=None):
+-    """Rows of the suppression file as dicts. A missing file means nothing is suppressed.
++    """Return validated rows; a missing file means nothing is suppressed.
+ 
+-    A row needs a deal_id or a merchant_id (merchant-wide). `reason` and `source`
+-    are free text for the audit trail, e.g. "auto-replenish weekly" / "merchant_ops".
++    If both IDs are present, both must match. A merchant-only row is merchant-wide.
++    Audit fields are mandatory under the proposed Ops contract.
+     """
+-    path = Path(path) if path else ROOT / "input" / "suppressions.csv"
+-    if not path.exists():
++    path = Path(path) if path is not None else ROOT / "input" / "suppressions.csv"
++    try:
++        f = path.open(newline="", encoding="utf-8-sig")
++    except FileNotFoundError:
+         return []
+-    with open(path, newline="") as f:
+-        reader = csv.DictReader(f)
+-        missing = [c for c in ("deal_id", "merchant_id") if c not in (reader.fieldnames or [])]
+-        if missing:
+-            raise ValueError(f"{path.name}: missing column(s) {', '.join(missing)}")
++    with f:
++        reader = csv.DictReader(f, strict=True)
++        if reader.fieldnames != COLUMNS:
++            raise ValueError(f"{path.name}: expected header {','.join(COLUMNS)}")
+         rows = []
+         for n, row in enumerate(reader, start=2):
++            if None in row or any(v is None for v in row.values()):
++                raise ValueError(f"{path.name} line {n}: invalid column count")
++            row = {k: v.strip() for k, v in row.items()}
+             if not (row["deal_id"] or row["merchant_id"]):
+                 raise ValueError(f"{path.name} line {n}: needs a deal_id or a merchant_id")
++            if not row["reason"] or not row["source"]:
++                raise ValueError(f"{path.name} line {n}: needs reason and source")
++            if date.fromisoformat(row["added_on"]).isoformat() != row["added_on"]:
++                raise ValueError(f"{path.name} line {n}: invalid added_on")
+             rows.append(row)
+     return rows
+diff --git a/tests/fixtures/original_plan.json b/tests/fixtures/original_plan.json
+new file mode 100644
+index 0000000..c14d371
+--- /dev/null
++++ b/tests/fixtures/original_plan.json
+@@ -0,0 +1,270 @@
++[
++  [
++    {
++      "task_id": "T-0004",
++      "merchant_id": "M11543",
++      "merchant_name": "Aster Skin Clinic Harrogate",
++      "deal_id": "D11543-1",
++      "reason": "callback",
++      "expected_gp": 2.56
++    },
++    {
++      "task_id": "T-0007",
++      "merchant_id": "M10002",
++      "merchant_name": "The Linen Room",
++      "deal_id": "D10002-1",
++      "reason": "callback",
++      "expected_gp": 5.34
++    },
++    {
++      "task_id": "T-0010",
++      "merchant_id": "M10717",
++      "merchant_name": "The Marigold Brow Bar",
++      "deal_id": "D10717-1",
++      "reason": "callback",
++      "expected_gp": 1.19
++    },
++    {
++      "task_id": "T-0034",
++      "merchant_id": "M10127",
++      "merchant_name": "Willow Aesthetics",
++      "deal_id": "D10127-2",
++      "reason": "restock",
++      "expected_gp": 16.05
++    },
++    {
++      "task_id": "T-0005",
++      "merchant_id": "M10001",
++      "merchant_name": "Bright Skin & Spa",
++      "deal_id": "D10001-2",
++      "reason": "restock",
++      "expected_gp": 7.73
++    },
++    {
++      "task_id": "T-0014",
++      "merchant_id": "M10005",
++      "merchant_name": "Pure Glow Aesthetics",
++      "deal_id": "D10005-2",
++      "reason": "restock",
++      "expected_gp": 6.48
++    },
++    {
++      "task_id": "T-0008",
++      "merchant_id": "M11688",
++      "merchant_name": "Fern Beauty Rooms Sheffield",
++      "deal_id": "D11688-3",
++      "reason": "restock",
++      "expected_gp": 5.97
++    },
++    {
++      "task_id": "T-0033",
++      "merchant_id": "M11688",
++      "merchant_name": "Fern Beauty Rooms Sheffield",
++      "deal_id": "D11688-4",
++      "reason": "restock",
++      "expected_gp": 5.97
++    },
++    {
++      "task_id": "T-0016",
++      "merchant_id": "M11331",
++      "merchant_name": "The Serene Massage Studio",
++      "deal_id": "D11331-1",
++      "reason": "restock",
++      "expected_gp": 5.61
++    },
++    {
++      "task_id": "T-0031",
++      "merchant_id": "M12664",
++      "merchant_name": "Opal Brow Bar Wakefield",
++      "deal_id": "D12664-1",
++      "reason": "restock",
++      "expected_gp": 5.01
++    },
++    {
++      "task_id": "T-0029",
++      "merchant_id": "M12925",
++      "merchant_name": "Lotus Hair & Beauty Leeds",
++      "deal_id": "D12925-1",
++      "reason": "restock",
++      "expected_gp": 4.96
++    },
++    {
++      "task_id": "T-0026",
++      "merchant_id": "M10547",
++      "merchant_name": "The Aster Day Spa",
++      "deal_id": "D10547-2",
++      "reason": "restock",
++      "expected_gp": 4.8
++    },
++    {
++      "task_id": "T-0002",
++      "merchant_id": "M10653",
++      "merchant_name": "Bloom Wellness Rooms",
++      "deal_id": "D10653-1",
++      "reason": "restock",
++      "expected_gp": 4.03
++    },
++    {
++      "task_id": "T-0009",
++      "merchant_id": "M10766",
++      "merchant_name": "Fern Hair & Beauty",
++      "deal_id": "D10766-3",
++      "reason": "restock",
++      "expected_gp": 3.39
++    },
++    {
++      "task_id": "T-0017",
++      "merchant_id": "M10766",
++      "merchant_name": "Fern Hair & Beauty",
++      "deal_id": "D10766-5",
++      "reason": "restock",
++      "expected_gp": 3.39
++    },
++    {
++      "task_id": "T-0025",
++      "merchant_id": "M10502",
++      "merchant_name": "Honey Brow Bar",
++      "deal_id": "D10502-3",
++      "reason": "restock",
++      "expected_gp": 3.11
++    },
++    {
++      "task_id": "T-0019",
++      "merchant_id": "M10885",
++      "merchant_name": "The Clover Brow Bar",
++      "deal_id": "D10885-2",
++      "reason": "restock",
++      "expected_gp": 2.97
++    }
++  ],
++  [
++    {
++      "task_id": "T-0028",
++      "merchant_id": "M10003",
++      "merchant_name": "Wren Brow & Lash",
++      "deal_id": "D10003-1",
++      "reason": "restock",
++      "expected_gp": 2.85
++    },
++    {
++      "task_id": "T-0020",
++      "merchant_id": "M11981",
++      "merchant_name": "Luxe Brow Bar Harrogate",
++      "deal_id": "D11981-5",
++      "reason": "restock",
++      "expected_gp": 2.8
++    },
++    {
++      "task_id": "T-0022",
++      "merchant_id": "M11543",
++      "merchant_name": "Aster Skin Clinic Harrogate",
++      "deal_id": "D11543-3",
++      "reason": "restock",
++      "expected_gp": 2.56
++    },
++    {
++      "task_id": "T-0018",
++      "merchant_id": "M10004",
++      "merchant_name": "Kirkgate Sports Massage",
++      "deal_id": "D10004-1",
++      "reason": "restock",
++      "expected_gp": 2.37
++    },
++    {
++      "task_id": "T-0013",
++      "merchant_id": "M12863",
++      "merchant_name": "Wren Spa & Sauna York",
++      "deal_id": "D12863-1",
++      "reason": "restock",
++      "expected_gp": 2.33
++    },
++    {
++      "task_id": "T-0021",
++      "merchant_id": "M12922",
++      "merchant_name": "Amber Spa & Sauna Ilkley",
++      "deal_id": "D12922-4",
++      "reason": "restock",
++      "expected_gp": 2.09
++    },
++    {
++      "task_id": "T-0024",
++      "merchant_id": "M11104",
++      "merchant_name": "The Haven Nail Studio",
++      "deal_id": "D11104-1",
++      "reason": "restock",
++      "expected_gp": 2.08
++    },
++    {
++      "task_id": "T-0027",
++      "merchant_id": "M11902",
++      "merchant_name": "Opal Lash Studio Ilkley",
++      "deal_id": "D11902-1",
++      "reason": "restock",
++      "expected_gp": 1.86
++    },
++    {
++      "task_id": "T-0001",
++      "merchant_id": "M11006",
++      "merchant_name": "The Bloom Aesthetics",
++      "deal_id": "D11006-2",
++      "reason": "restock",
++      "expected_gp": 1.56
++    },
++    {
++      "task_id": "T-0003",
++      "merchant_id": "M11006",
++      "merchant_name": "The Bloom Aesthetics",
++      "deal_id": "D11006-3",
++      "reason": "restock",
++      "expected_gp": 1.56
++    },
++    {
++      "task_id": "T-0036",
++      "merchant_id": "M12902",
++      "merchant_name": "Serene Lash Studio Ilkley",
++      "deal_id": "D12902-2",
++      "reason": "restock",
++      "expected_gp": 1.51
++    },
++    {
++      "task_id": "T-0032",
++      "merchant_id": "M10460",
++      "merchant_name": "Willow Skin Clinic",
++      "deal_id": "D10460-2",
++      "reason": "restock",
++      "expected_gp": 1.29
++    },
++    {
++      "task_id": "T-0012",
++      "merchant_id": "M12882",
++      "merchant_name": "Honey Skin Clinic York",
++      "deal_id": "D12882-2",
++      "reason": "restock",
++      "expected_gp": 1.12
++    },
++    {
++      "task_id": "T-0030",
++      "merchant_id": "M10980",
++      "merchant_name": "The Luxe Spa & Sauna",
++      "deal_id": "D10980-1",
++      "reason": "restock",
++      "expected_gp": 0.78
++    },
++    {
++      "task_id": "T-0023",
++      "merchant_id": "M10921",
++      "merchant_name": "The Amber Hair & Beauty",
++      "deal_id": "D10921-1",
++      "reason": "restock",
++      "expected_gp": 0.74
++    },
++    {
++      "task_id": "T-0015",
++      "merchant_id": "M12198",
++      "merchant_name": "Velvet Brow Bar Ilkley",
++      "deal_id": "D12198-1",
++      "reason": "restock",
++      "expected_gp": 0.67
++    }
++  ]
++]
+diff --git a/tests/test_suppression_patch.py b/tests/test_suppression_patch.py
+new file mode 100644
+index 0000000..7592db4
+--- /dev/null
++++ b/tests/test_suppression_patch.py
+@@ -0,0 +1,135 @@
++import json
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++from routing import plan
++from routing.suppressions import COLUMNS
++
++ROOT = Path(__file__).resolve().parent.parent
++ROWS = plan.load_rows(ROOT / 'input/todays_soldouts.csv')
++HEADER = ','.join(COLUMNS) + '\n'
++
++
++class SuppressionPatchTest(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(self.tmp.cleanup)
++        self.file = Path(self.tmp.name) / 's.csv'
++        self.cfg = {**plan.load_config(), 'suppression_file': str(self.file)}
++        self.priors = plan.load_priors()
++        self.baseline = plan.build_plan(ROWS, self.priors, self.cfg)
++        self.by_id = {r['task_id']: r for r in ROWS}
++        self.eligible = [self.by_id[r['task_id']] for r in sum(self.baseline, []) if r['reason'] == 'restock']
++        self.callbacks = [self.by_id[r['task_id']] for r in sum(self.baseline, []) if r['reason'] == 'callback']
++
++    def run_plan(self, on=True):
++        return plan.build_plan(ROWS, self.priors, {**self.cfg, 'suppress_soldout_tasks': on})
++
++    def write(self, *rows):
++        self.file.write_text(HEADER + ''.join(','.join(r) + '\n' for r in rows))
++
++    def entry(self, deal='', merchant=''):
++        return (deal, merchant, 'approved test', 'merchant_ops', '2026-11-01')
++
++    def assert_filtered(self, predicate):
++        remaining = [r for r in ROWS if r['callback_promised'] != '0' or not predicate(r)]
++        self.assertEqual(self.run_plan(), plan.build_plan(remaining, self.priors, self.cfg))
++
++    def test_original_full_plan_snapshot(self):
++        expected = json.loads((ROOT / "tests/fixtures/original_plan.json").read_text())
++        self.assertEqual(list(self.run_plan(False)), expected)
++
++    def test_disabled_does_not_read_file(self):
++        self.file.write_text('broken')
++        with patch.object(plan, 'load_suppressions', side_effect=AssertionError('must not read')):
++            self.assertEqual(self.run_plan(False), self.baseline)
++
++    def test_deal_only(self):
++        deal = self.eligible[0]['deal_id']
++        self.write(self.entry(deal=deal))
++        self.assert_filtered(lambda r: r['deal_id'] == deal)
++
++    def test_merchant_only(self):
++        merchant = self.eligible[0]['merchant_id']
++        self.write(self.entry(merchant=merchant))
++        self.assert_filtered(lambda r: r['merchant_id'] == merchant)
++
++    def test_both_ids(self):
++        r = self.eligible[0]
++        self.write(self.entry(r['deal_id'], r['merchant_id']))
++        self.assert_filtered(lambda x: x['deal_id'] == r['deal_id'] and x['merchant_id'] == r['merchant_id'])
++        self.write(self.entry(r['deal_id'], 'unmatched-merchant'))
++        self.assertEqual(self.run_plan(), self.baseline)
++
++    def test_callback_protected(self):
++        self.write(*(self.entry(merchant=r['merchant_id']) for r in self.callbacks))
++        ids = {x['task_id'] for x in sum(self.run_plan(), [])}
++        self.assertTrue(all(r['task_id'] in ids for r in self.callbacks))
++
++    def test_missing_and_header_only(self):
++        self.assertEqual(self.run_plan(), self.baseline)
++        self.write()
++        self.assertEqual(self.run_plan(), self.baseline)
++
++    def test_invalid_file_is_atomic(self):
++        valid = ','.join(self.entry(deal=self.eligible[0]['deal_id'])) + '\n'
++        for invalid in ['broken', HEADER + valid + ',,reason,ops,2026-11-01\n',
++                        HEADER + valid + 'D1,,reason,ops,bad-date\n',
++                        HEADER + valid + 'D1,,reason,ops,2026-11-01,extra\n',
++                        HEADER + valid + 'D1,,reason,ops\n',
++                        HEADER + valid + 'D1,,,ops,2026-11-01\n',
++                        HEADER + valid + '"unterminated']:
++            with self.subTest(invalid=invalid):
++                self.file.write_text(invalid)
++                with self.assertLogs(plan.LOG, 'ERROR'):
++                    self.assertEqual(self.run_plan(), self.baseline)
++
++    def test_unreadable_file(self):
++        with patch.object(plan, 'load_suppressions', side_effect=PermissionError('denied')):
++            with self.assertLogs(plan.LOG, 'ERROR'):
++                self.assertEqual(self.run_plan(), self.baseline)
++
++    def test_rollback_and_audit(self):
++        self.write(self.entry(deal=self.eligible[0]['deal_id']))
++        with self.assertLogs(plan.LOG, 'INFO') as logs:
++            self.assertNotEqual(self.run_plan(), self.baseline)
++        self.assertIn(self.eligible[0]['task_id'], '\n'.join(logs.output))
++        self.assertEqual(self.run_plan(False), self.baseline)
++
++    def test_unknown_flag_not_enabled(self):
++        self.write(self.entry(deal=self.eligible[0]['deal_id']))
++        self.assertEqual(self.run_plan('true'), self.baseline)
++
++    def test_override_precedence(self):
++        root = Path(self.tmp.name)
++        (root / 'config').mkdir()
++        (root / 'config/routing.json').write_text(json.dumps({**self.cfg, 'suppress_soldout_tasks': True}))
++        override = root / 'config/env_overrides.json'
++        self.write(self.entry(deal=self.eligible[0]['deal_id']))
++        with patch.object(plan, 'ROOT', root):
++            override.write_text(json.dumps({'routing': {'suppress_soldout_tasks': False}}))
++            self.assertEqual(plan.build_plan(ROWS, self.priors), self.baseline)
++            (root / 'config/routing.json').write_text(json.dumps({**self.cfg, 'suppress_soldout_tasks': False}))
++            override.write_text(json.dumps({'routing': {'suppress_soldout_tasks': True}}))
++            self.assertNotEqual(plan.build_plan(ROWS, self.priors), self.baseline)
++
++    def test_legacy_restrictions_preserved(self):
++        self.write(self.entry(deal=self.eligible[0]['deal_id']))
++        for item in sum(self.run_plan(), []):
++            r = self.by_id[item['task_id']]
++            self.assertEqual(r['do_not_contact'], '0')
++            self.assertNotIn(r['deal_id'], self.cfg['suppressed_deal_ids'])
++            if r['callback_promised'] == '0':
++                self.assertLess(int(r['failed_attempts']), self.cfg['max_failed_attempts'])
++
++    def test_relative_path_resolves_against_service_root(self):
++        self.write(self.entry(deal=self.eligible[0]['deal_id']))
++        with patch.object(plan, 'ROOT', Path(self.tmp.name)):
++            cfg = {**self.cfg, 'suppression_file': 's.csv', 'suppress_soldout_tasks': True}
++            self.assertEqual(plan.build_plan(ROWS, self.priors, cfg), self.run_plan())
++
++
++if __name__ == '__main__':
++    unittest.main()

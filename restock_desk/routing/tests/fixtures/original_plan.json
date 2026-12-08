@@ -1,0 +1,270 @@
+[
+  [
+    {
+      "task_id": "T-0004",
+      "merchant_id": "M11543",
+      "merchant_name": "Aster Skin Clinic Harrogate",
+      "deal_id": "D11543-1",
+      "reason": "callback",
+      "expected_gp": 2.56
+    },
+    {
+      "task_id": "T-0007",
+      "merchant_id": "M10002",
+      "merchant_name": "The Linen Room",
+      "deal_id": "D10002-1",
+      "reason": "callback",
+      "expected_gp": 5.34
+    },
+    {
+      "task_id": "T-0010",
+      "merchant_id": "M10717",
+      "merchant_name": "The Marigold Brow Bar",
+      "deal_id": "D10717-1",
+      "reason": "callback",
+      "expected_gp": 1.19
+    },
+    {
+      "task_id": "T-0034",
+      "merchant_id": "M10127",
+      "merchant_name": "Willow Aesthetics",
+      "deal_id": "D10127-2",
+      "reason": "restock",
+      "expected_gp": 16.05
+    },
+    {
+      "task_id": "T-0005",
+      "merchant_id": "M10001",
+      "merchant_name": "Bright Skin & Spa",
+      "deal_id": "D10001-2",
+      "reason": "restock",
+      "expected_gp": 7.73
+    },
+    {
+      "task_id": "T-0014",
+      "merchant_id": "M10005",
+      "merchant_name": "Pure Glow Aesthetics",
+      "deal_id": "D10005-2",
+      "reason": "restock",
+      "expected_gp": 6.48
+    },
+    {
+      "task_id": "T-0008",
+      "merchant_id": "M11688",
+      "merchant_name": "Fern Beauty Rooms Sheffield",
+      "deal_id": "D11688-3",
+      "reason": "restock",
+      "expected_gp": 5.97
+    },
+    {
+      "task_id": "T-0033",
+      "merchant_id": "M11688",
+      "merchant_name": "Fern Beauty Rooms Sheffield",
+      "deal_id": "D11688-4",
+      "reason": "restock",
+      "expected_gp": 5.97
+    },
+    {
+      "task_id": "T-0016",
+      "merchant_id": "M11331",
+      "merchant_name": "The Serene Massage Studio",
+      "deal_id": "D11331-1",
+      "reason": "restock",
+      "expected_gp": 5.61
+    },
+    {
+      "task_id": "T-0031",
+      "merchant_id": "M12664",
+      "merchant_name": "Opal Brow Bar Wakefield",
+      "deal_id": "D12664-1",
+      "reason": "restock",
+      "expected_gp": 5.01
+    },
+    {
+      "task_id": "T-0029",
+      "merchant_id": "M12925",
+      "merchant_name": "Lotus Hair & Beauty Leeds",
+      "deal_id": "D12925-1",
+      "reason": "restock",
+      "expected_gp": 4.96
+    },
+    {
+      "task_id": "T-0026",
+      "merchant_id": "M10547",
+      "merchant_name": "The Aster Day Spa",
+      "deal_id": "D10547-2",
+      "reason": "restock",
+      "expected_gp": 4.8
+    },
+    {
+      "task_id": "T-0002",
+      "merchant_id": "M10653",
+      "merchant_name": "Bloom Wellness Rooms",
+      "deal_id": "D10653-1",
+      "reason": "restock",
+      "expected_gp": 4.03
+    },
+    {
+      "task_id": "T-0009",
+      "merchant_id": "M10766",
+      "merchant_name": "Fern Hair & Beauty",
+      "deal_id": "D10766-3",
+      "reason": "restock",
+      "expected_gp": 3.39
+    },
+    {
+      "task_id": "T-0017",
+      "merchant_id": "M10766",
+      "merchant_name": "Fern Hair & Beauty",
+      "deal_id": "D10766-5",
+      "reason": "restock",
+      "expected_gp": 3.39
+    },
+    {
+      "task_id": "T-0025",
+      "merchant_id": "M10502",
+      "merchant_name": "Honey Brow Bar",
+      "deal_id": "D10502-3",
+      "reason": "restock",
+      "expected_gp": 3.11
+    },
+    {
+      "task_id": "T-0019",
+      "merchant_id": "M10885",
+      "merchant_name": "The Clover Brow Bar",
+      "deal_id": "D10885-2",
+      "reason": "restock",
+      "expected_gp": 2.97
+    }
+  ],
+  [
+    {
+      "task_id": "T-0028",
+      "merchant_id": "M10003",
+      "merchant_name": "Wren Brow & Lash",
+      "deal_id": "D10003-1",
+      "reason": "restock",
+      "expected_gp": 2.85
+    },
+    {
+      "task_id": "T-0020",
+      "merchant_id": "M11981",
+      "merchant_name": "Luxe Brow Bar Harrogate",
+      "deal_id": "D11981-5",
+      "reason": "restock",
+      "expected_gp": 2.8
+    },
+    {
+      "task_id": "T-0022",
+      "merchant_id": "M11543",
+      "merchant_name": "Aster Skin Clinic Harrogate",
+      "deal_id": "D11543-3",
+      "reason": "restock",
+      "expected_gp": 2.56
+    },
+    {
+      "task_id": "T-0018",
+      "merchant_id": "M10004",
+      "merchant_name": "Kirkgate Sports Massage",
+      "deal_id": "D10004-1",
+      "reason": "restock",
+      "expected_gp": 2.37
+    },
+    {
+      "task_id": "T-0013",
+      "merchant_id": "M12863",
+      "merchant_name": "Wren Spa & Sauna York",
+      "deal_id": "D12863-1",
+      "reason": "restock",
+      "expected_gp": 2.33
+    },
+    {
+      "task_id": "T-0021",
+      "merchant_id": "M12922",
+      "merchant_name": "Amber Spa & Sauna Ilkley",
+      "deal_id": "D12922-4",
+      "reason": "restock",
+      "expected_gp": 2.09
+    },
+    {
+      "task_id": "T-0024",
+      "merchant_id": "M11104",
+      "merchant_name": "The Haven Nail Studio",
+      "deal_id": "D11104-1",
+      "reason": "restock",
+      "expected_gp": 2.08
+    },
+    {
+      "task_id": "T-0027",
+      "merchant_id": "M11902",
+      "merchant_name": "Opal Lash Studio Ilkley",
+      "deal_id": "D11902-1",
+      "reason": "restock",
+      "expected_gp": 1.86
+    },
+    {
+      "task_id": "T-0001",
+      "merchant_id": "M11006",
+      "merchant_name": "The Bloom Aesthetics",
+      "deal_id": "D11006-2",
+      "reason": "restock",
+      "expected_gp": 1.56
+    },
+    {
+      "task_id": "T-0003",
+      "merchant_id": "M11006",
+      "merchant_name": "The Bloom Aesthetics",
+      "deal_id": "D11006-3",
+      "reason": "restock",
+      "expected_gp": 1.56
+    },
+    {
+      "task_id": "T-0036",
+      "merchant_id": "M12902",
+      "merchant_name": "Serene Lash Studio Ilkley",
+      "deal_id": "D12902-2",
+      "reason": "restock",
+      "expected_gp": 1.51
+    },
+    {
+      "task_id": "T-0032",
+      "merchant_id": "M10460",
+      "merchant_name": "Willow Skin Clinic",
+      "deal_id": "D10460-2",
+      "reason": "restock",
+      "expected_gp": 1.29
+    },
+    {
+      "task_id": "T-0012",
+      "merchant_id": "M12882",
+      "merchant_name": "Honey Skin Clinic York",
+      "deal_id": "D12882-2",
+      "reason": "restock",
+      "expected_gp": 1.12
+    },
+    {
+      "task_id": "T-0030",
+      "merchant_id": "M10980",
+      "merchant_name": "The Luxe Spa & Sauna",
+      "deal_id": "D10980-1",
+      "reason": "restock",
+      "expected_gp": 0.78
+    },
+    {
+      "task_id": "T-0023",
+      "merchant_id": "M10921",
+      "merchant_name": "The Amber Hair & Beauty",
+      "deal_id": "D10921-1",
+      "reason": "restock",
+      "expected_gp": 0.74
+    },
+    {
+      "task_id": "T-0015",
+      "merchant_id": "M12198",
+      "merchant_name": "Velvet Brow Bar Ilkley",
+      "deal_id": "D12198-1",
+      "reason": "restock",
+      "expected_gp": 0.67
+    }
+  ]
+]
